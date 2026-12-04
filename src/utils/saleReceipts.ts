@@ -1,3 +1,5 @@
+import { getReceiptProfit } from "./saleProfit.ts"
+
 export function buildReceiptEntries(receipts: any[], sales: any[]) {
   const salesById = new Map(sales.map((sale) => [String(sale.id), sale]))
 
@@ -8,10 +10,6 @@ export function buildReceiptEntries(receipts: any[], sales: any[]) {
     const amount = Number(receipt.amount || 0)
     const saleValue = Number(sale.total || 0)
     const share = saleValue > 0 ? amount / saleValue : 0
-    const allocatedCost = Array.isArray(sale.products)
-      ? sale.products.reduce((sum: number, product: any) =>
-          sum + Number(product.purchasePrice || 0) * Number(product.quantity || 0), 0) * share
-      : 0
     const allocatedFee = Number(sale.delivery_fee || 0) * share
 
     return [{
@@ -38,7 +36,7 @@ export function buildReceiptEntries(receipts: any[], sales: any[]) {
             purchasePrice: Number(product.purchasePrice || 0) * share,
           }))
         : sale.products,
-      profit: amount - allocatedCost - allocatedFee,
+      profit: getReceiptProfit(sale, amount),
     }]
   })
 }

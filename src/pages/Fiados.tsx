@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { supabase } from "../lib/supabase"
 import { getFiadoBalance, getFiadoDebt, getFiadoReceivedTotal, isPendingFiado, isSettledFiado } from "../utils/fiadoBalance"
+import { getSaleItemProfit } from "../utils/saleProfit"
 
 function Fiados() {
   const [sales, setSales] = useState<any[]>([])
@@ -1152,12 +1153,7 @@ setAddition("")
                               quantity
                         )
 
-                      const profit =
-                        (
-                          salePrice -
-                          purchasePrice
-                        ) *
-                        quantity
+                      const profit = getSaleItemProfit(selectedFiado, item)
 
                       return (
                         <div

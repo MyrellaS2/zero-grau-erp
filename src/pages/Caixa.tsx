@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { supabase } from "../lib/supabase"
 import { buildInitialPaymentEntries, buildReceiptEntries, isFiadoOrigin, getReceiptSaleIds } from "../utils/saleReceipts"
+import { getReceiptProfit, getSaleProfit } from "../utils/saleProfit"
 
 function Caixa() {
   const [sales, setSales] = useState<any[]>([])
@@ -470,29 +471,13 @@ function Caixa() {
             return
           }
 
-          const custo =
-            getCustoProdutos(
-              sale
-            )
-
-          const recebidoProdutos =
-            Number(
-              sale.received_total ||
-                0
-            )
-
-          lucroHistorico +=
-            recebidoProdutos -
-            custo
+          lucroHistorico += getSaleProfit(sale)
 
           return
         }
 
         lucroHistorico +=
-          Number(
-            sale.profit ||
-              0
-          )
+          getSaleProfit(sale)
       }
     )
 
@@ -1109,38 +1094,13 @@ const getValorRecebido = (
         sale.total || 0
       )
 
-    const lucroTotal =
-      Number(
-        sale.profit || 0
-      )
-
     if (
       totalVenda > 0
     ) {
-      lucro =
-        lucroTotal *
-        (
-          valorRecebido /
-          totalVenda
-        )
+      lucro = getReceiptProfit(sale, valorRecebido)
     }
-  } else if (
-    sale.payment !==
-    "Fiado"
-  ) {
-    // Venda normal: exatamente como antes
-    lucro =
-      Number(
-        sale.profit || 0
-      )
-} else {
-  // Fiado puro: lucro somente dos produtos
-  lucro =
-    Number(
-      sale.received_total || 0
-    ) -
-    frete -
-    custo
+  } else {
+  lucro = getSaleProfit(sale)
 }
 
   return {
@@ -1605,21 +1565,13 @@ const lucroTotal =
             sale.total || 0
           )
 
-        const lucroVenda =
-          Number(
-            sale.profit || 0
-          )
-
         if (
           totalVenda <= 0
         ) {
           return total
         }
 
-        const lucroPartePaga =
-          lucroVenda *
-          (valorPago /
-            totalVenda)
+        const lucroPartePaga = getReceiptProfit(sale, valorPago)
 
         const lucroParteFiado =
           sale.status === "Pago" &&
@@ -1633,9 +1585,7 @@ const lucroTotal =
             String(
               cashRegister.id
             )
-            ? lucroVenda *
-              (valorFiado /
-                totalVenda)
+            ? getReceiptProfit(sale, valorFiado)
             : 0
 
         return (
@@ -4879,9 +4829,7 @@ if (caixaAberto && caixaAberto.length > 0) {
     ? Number(sale.total || 0)
     : Number(sale.received_total || 0) + Number(sale.delivery_fee || 0)
 
-               const lucro =
-  valorRecebido -
-  custo
+               const lucro = getSaleProfit(sale)
                 const frete =
                   Number(
                     sale.delivery_fee ||

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { supabase } from "../lib/supabase"
+import { getReceiptProfit, getSaleItemProfit, getSaleProfit } from "../utils/saleProfit"
 
 function Vendas() {
   const [products, setProducts] = useState<any[]>([])
@@ -492,28 +493,6 @@ function productMatchesSearch(item: any, search: string) {
     itemText.includes(token)
   )
 }
-  function getCustoProdutos(sale: any) {
-    if (!Array.isArray(sale.products)) {
-      return 0
-    }
-
-    return sale.products.reduce(
-      (total: number, item: any) => {
-        const quantity =
-          Number(item.quantity || 0)
-
-        const purchasePrice =
-          Number(item.purchasePrice || 0)
-
-        return (
-          total +
-          quantity * purchasePrice
-        )
-      },
-      0
-    )
-  }
-
  function getValorRecebido(sale: any) {
   const payment = String(sale.payment || "")
 
@@ -579,47 +558,14 @@ function productMatchesSearch(item: any, search: string) {
 
   // Venda com 2 formas de pagamento
   if (payment.includes(" + ")) {
-    const valorRecebido =
-      getValorRecebido(sale)
-
-    const totalVenda =
-      Number(sale.total || 0)
-
-    const lucroTotal =
-      Number(sale.profit || 0)
-
-    if (totalVenda <= 0) {
-      return 0
-    }
+    const valorRecebido = getValorRecebido(sale)
 
     // Reconhece o lucro proporcionalmente
     // ao valor que já foi recebido.
-    return (
-      lucroTotal *
-      (valorRecebido / totalVenda)
-    )
+    return getReceiptProfit(sale, valorRecebido)
   }
 
-  // Venda totalmente fiada
-  if (payment === "Fiado") {
-    const custo =
-      getCustoProdutos(sale)
-
-    const valorProdutos =
-      Number(
-        sale.received_total || 0
-      )
-
-    return (
-      valorProdutos -
-      custo
-    )
-  }
-
-  // Venda totalmente paga
-  return Number(
-    sale.profit || 0
-  )
+  return getSaleProfit(sale)
 }
   function addToCart() {
     const product =
@@ -2751,7 +2697,7 @@ const searchedProductItems = salesInPeriod
   item,
   salesSearch
 )
-        )
+        ).map((item: any) => ({ ...item, __sale: sale }))
       : []
   )
 
@@ -2788,24 +2734,7 @@ const searchedProductProfit =
   salesSearch.trim()
     ? searchedProductItems.reduce(
         (total: number, item: any) => {
-          const product = products.find(
-            (p: any) => String(p.id) === String(item.id)
-          )
-
-          const quantity = Number(item.quantity || 0)
-
-          const salePrice =
-            Number(item.salePrice || 0) ||
-            Number(product?.salePrice || 0)
-
-          const purchasePrice =
-            Number(item.purchasePrice || 0) ||
-            Number(product?.purchasePrice || 0)
-
-          const profit =
-            (salePrice - purchasePrice) * quantity
-
-          return total + profit
+          return total + getSaleItemProfit(item.__sale, item)
         },
         0
       )
@@ -4744,10 +4673,7 @@ const searchedProductProfit =
 
                     <p className="text-green-600">
                       Lucro: R${" "}
-                      {Number(
-                        sale.profit ||
-                          0
-                      ).toFixed(
+                      {getSaleProfit(sale).toFixed(
                         2
                       )}
                     </p>

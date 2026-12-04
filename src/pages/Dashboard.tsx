@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { supabase } from "../lib/supabase"
+import { getReceiptProfit, getSaleItemProfit, getSaleProfit } from "../utils/saleProfit"
 
 function Dashboard() {
   const [products, setProducts] = useState<any[]>([])
@@ -388,9 +389,20 @@ function Dashboard() {
 
   const getValorRecebido =
     (sale: any) => {
+      const payment = String(sale.payment || "")
+
+      if (payment.includes(" + ")) {
+        const paidAtSale = payment.split(" + ").reduce((sum, part) => {
+          const [method, valueText] = part.split(": R$ ")
+          if (String(method).trim() === "Fiado") return sum
+          return sum + Number(String(valueText || "0").replace(",", "."))
+        }, 0)
+        const receivedFiado = sale.status === "Pago" ? Number(sale.received_total || 0) : 0
+        return paidAtSale + receivedFiado
+      }
+
       if (
-        sale.payment !==
-        "Fiado"
+        payment !== "Fiado"
       ) {
         return Number(
           sale.total || 0
@@ -411,32 +423,10 @@ function Dashboard() {
   const getLucro = (
     sale: any
   ) => {
-    if (
-      sale.payment !==
-      "Fiado"
-    ) {
-      return Number(
-        sale.profit || 0
-      )
+    if (String(sale.payment || "").includes(" + ")) {
+      return getReceiptProfit(sale, getValorRecebido(sale))
     }
-
-    const custo =
-      getCustoProdutos(
-        sale
-      )
-
-    const valorProdutos =
-      Number(
-        sale.received_total || 0
-      ) -
-      Number(
-        sale.delivery_fee || 0
-      )
-
-    return (
-      valorProdutos -
-      custo
-    )
+    return getSaleProfit(sale)
   }
 
   /*
@@ -1794,15 +1784,7 @@ function Dashboard() {
 
                                 <p className="font-bold text-green-700">
                                   R${" "}
-                                  {(
-                                    (
-                                      salePrice -
-                                      purchasePrice
-                                    ) *
-                                    quantity
-                                  ).toFixed(
-                                    2
-                                  )}
+                                  {getSaleItemProfit(selectedSale, item).toFixed(2)}
                                 </p>
 
                               </div>

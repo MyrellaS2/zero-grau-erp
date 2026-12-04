@@ -10,6 +10,7 @@ import {
 } from "recharts"
 import { supabase } from "../lib/supabase"
 import { buildInitialPaymentEntries, buildReceiptEntries, getReceiptSaleIds } from "../utils/saleReceipts"
+import { getSaleProfit } from "../utils/saleProfit"
 
 function Relatorios() {
   const [sales, setSales] = useState<any[]>([])
@@ -205,42 +206,7 @@ function Relatorios() {
   function getLucro(
     sale: any
   ) {
-    /*
-    Venda normal:
-    lucro já salvo.
-    */
-
-    if (
-      sale.payment !==
-      "Fiado"
-    ) {
-      return Number(
-        sale.profit || 0
-      )
-    }
-
-    /*
-    Fiado pago:
-    lucro = valor dos produtos
-    recebidos - custo.
-
-    O frete não entra como custo do produto.
-    */
-
-    const custo =
-      getCustoProdutos(
-        sale
-      )
-
-    const valorProdutos =
-      Number(
-        sale.received_total || 0
-      )
-
-    return (
-      valorProdutos -
-      custo
-    )
+    return getSaleProfit(sale)
   }
 
   /*
