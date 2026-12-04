@@ -1084,10 +1084,21 @@ const getValorRecebido = (
   if (
     payment.includes(" + ")
   ) {
+    const valorPagoNaVenda = payment
+      .split(" + ")
+      .reduce((total, part) => {
+        const [method, valueText] = part.split(": R$ ")
+        if (String(method).trim() === "Fiado") return total
+        return total + Number(String(valueText || "0").replace(",", "."))
+      }, 0)
+
+    const valorFiadoRecebido =
+      sale.status === "Pago"
+        ? Number(sale.received_total || 0)
+        : 0
+
     const valorRecebido =
-      getValorRecebido(
-        sale
-      )
+      valorPagoNaVenda + valorFiadoRecebido
 
     const totalVenda =
       Number(

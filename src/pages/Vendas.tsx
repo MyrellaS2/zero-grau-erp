@@ -4958,9 +4958,7 @@ const searchedProductProfit =
 
               <p className="font-bold text-green-700">
                 R${" "}
-                {Number(
-                  item.profit || 0
-                ).toFixed(2)}
+                {getSaleItemProfit(selectedSale, item).toFixed(2)}
               </p>
 
             </div>
@@ -5128,12 +5126,7 @@ const searchedProductProfit =
 
                                 <p className="font-bold text-green-700">
                                   R${" "}
-                                  {Number(
-                                    item.profit ||
-                                      0
-                                  ).toFixed(
-                                    2
-                                  )}
+                                  {getSaleItemProfit(selectedSale, item).toFixed(2)}
                                 </p>
 
                               </div>
@@ -5423,12 +5416,7 @@ const searchedProductProfit =
 
                   <span>
                     R${" "}
-                    {Number(
-                      selectedSale.profit ||
-                        0
-                    ).toFixed(
-                      2
-                    )}
+                    {getSaleProfit(selectedSale).toFixed(2)}
                   </span>
 
                 </div>
